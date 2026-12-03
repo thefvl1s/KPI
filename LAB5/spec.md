@@ -20,8 +20,8 @@
 - `PaymentGateway` - зовнішній платіжний шлюз.
 
 ## 3. Інтерфейси та трасування залежностей
-- `REST /api`: provided (`lollipop`) на порту `HTTP in` бекенда, required (`socket`) у UI-компонентів.
-- `Payments API`: provided (`lollipop`) у `PaymentGateway`, required (`socket`) на порту `PSP out` бекенда.
+- `REST /api (HTTPS / TLS 1.3)`: provided (`lollipop`) на порту `HTTP in` бекенда, required (`socket`) у UI-компонентів. 
+- `Payments API (charge, timeout 30s)`: provided (`lollipop`) у `PaymentGateway`, required (`socket`) на порту `PSP out` бекенда.
 - `SQL`: provided (`lollipop`) у `Bookstore DB`, required (`socket`) на порту `SQL out` бекенда.
 - **Трасування до LAB1–LAB4:** окремої сутності `Payment` немає (статус оплати оновлюється в `Order.status` через `OrderRepository`). `OrderService` залежить від `OrderRepository`, `CartRepository` та `BookRepository` (бере актуальну `Book.price` для `price_at_purchase`). Усередині бекенда - лише пунктирні залежності (`..>`) строго зверху вниз.
 
