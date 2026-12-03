@@ -4,28 +4,28 @@
 Побудувати компонентну діаграму інтернет-магазину книг (`Bookstore System`), яка інтегрує артефакти попередніх робіт: сутності ER-моделі (LAB1), вимоги та UC (LAB2), учасників Sequence-діаграм (LAB3) і процес Checkout (LAB4).
 
 **Обраний стиль:** Варіант А - горизонтальні шари (*Layered Architecture*) у форматі PlantUML Component Diagram (`architecture.puml` + `architecture.png`).
-**Чому:** для поточного MVP (каталог, кошик, чекаут) шарувата архітектура з однією спільною БД простіша за модульний моноліт і прямо відображає компоненти з LAB3.
+**Чому:** для MVP (каталог, авторизація, чекаут) шарувата архітектура з однією спільною БД простіша за модульний моноліт і прямо відображає учасників із LAB3.
 
-## 2. Межі системи та модулі
+## 2. Межі системи, порти та модулі
 **Усередині межі `Bookstore System`:**
-- **Presentation (браузер):** `CheckoutUI` (оформлення замовлення та перегляд кошика) і `CatalogUI` (перегляд каталогу).
-- **Bookstore Backend (один процес):**
-  - *API (Controllers):* `Router` (маршрутизація HTTP-запитів), `CheckoutController`, `CatalogController`, `AuthController`.
-  - *Services (Business Logic):* `OrderService` (оркестрація чекауту, оплати та блокування кошика), `CatalogService`, `AuthService`.
+- **Presentation (браузер):** `CheckoutUI` (кошик і чекаут), `CatalogUI` (каталог книг), `AuthUI` (вхід у систему, трасується до `UC_Login` із LAB2).
+- **Bookstore Backend (один процес, межа = порти):**
+  - *Порти на межі:* `HTTP in` (`portin`, делегує до `Router`), `PSP out` (`portout`, делегує від `OrderService`), `SQL out` (`portout`, делегує від усіх 4 репозиторіїв).
+  - *API (Controllers):* `Router`, `AuthMiddleware` (перевіряє токен через `AuthService` лише перед захищеним `CheckoutController`; `CatalogController` та `AuthController` публічні), `CheckoutController`, `CatalogController`, `AuthController`.
+  - *Services (Business Logic):* `OrderService` (чекаут, кошик, прямий виклик `PaymentGateway` без окремого адаптера - як у LAB3), `CatalogService`, `AuthService`.
   - *Data Access (Repositories):* `OrderRepository` (`Order`, `OrderItem`), `BookRepository` (`Book`, `Author`), `CartRepository` (кошик), `CustomerRepository` (`Customer`).
-- **База даних (окремий процес):** `Bookstore DB` (одна спільна реляційна схема для сутностей LAB1).
+- **База даних (окремий процес):** `Bookstore DB` (одна спільна реляційна схема).
 
 **Зовнішні інтеграції (поза межею системи, `<<external>>`):**
-- `PaymentGateway` - зовнішній платіжний шлюз (обробка списання коштів `charge`, повернення `paymentSuccess` / `paymentDeclined`).
+- `PaymentGateway` - зовнішній платіжний шлюз.
 
-## 3. Інтерфейси та залежності
-- Між `Presentation` та `Bookstore Backend` - публічний контракт `REST /api` (provided у бекенда, required у UI).
-- Між `Bookstore Backend` та `PaymentGateway` - контракт `Payments API` (provided у `PaymentGateway`, required у `OrderService`).
-- Між `Data Access` та `Bookstore DB` - інтерфейс `SQL`.
-- Усередині `Bookstore Backend` - пунктирні залежності (`..>`) строго зверху вниз (Controllers → Services → Repositories), без залежностей вгору.
+## 3. Інтерфейси та трасування залежностей
+- `REST /api`: provided (`lollipop`) на порту `HTTP in` бекенда, required (`socket`) у UI-компонентів.
+- `Payments API`: provided (`lollipop`) у `PaymentGateway`, required (`socket`) на порту `PSP out` бекенда.
+- `SQL`: provided (`lollipop`) у `Bookstore DB`, required (`socket`) на порту `SQL out` бекенда.
+- **Трасування до LAB1–LAB4:** окремої сутності `Payment` немає (статус оплати оновлюється в `Order.status` через `OrderRepository`). `OrderService` залежить від `OrderRepository`, `CartRepository` та `BookRepository` (бере актуальну `Book.price` для `price_at_purchase`). Усередині бекенда - лише пунктирні залежності (`..>`) строго зверху вниз.
 
 ## 4. Критерії прийняття (для Завдання 5)
-- Чітка межа системи (`rectangle "Bookstore System"`), зовнішні системи винесені поза рамку зі стереотипом `<<external>>`.
-- Визначені provided (lollipop) та required (socket) інтерфейси на межах системи й БД; усередині бекенда - пунктирні залежності.
-- Кожен компонент і зовнішній інтерфейс трасується до LAB1–LAB4 (ER, UC, Sequence, Activity).
-- Згенеровано читабельний рендер `LAB5/architecture.png`.
+- Чітка межа системи (`rectangle "Bookstore System"`), зовнішній `PaymentGateway` поза рамкою зі стереотипом `<<external>>`.
+- Явні порти (`portin`/`portout`) на межі `Bookstore Backend` із делегуванням, контракти `lollipop`/`socket` на межах системи й БД, пунктир (`..>`) усередині бекенда.
+- Кожен компонент і залежність трасується до LAB1–LAB4; згенеровано читабельний рендер `LAB5/architecture.png`.
