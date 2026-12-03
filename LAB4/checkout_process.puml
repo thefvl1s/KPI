@@ -43,8 +43,9 @@ else (ні)
       fork again
         :Очищає кошик\n(clearCart);
       end fork
-      :Надсилає підтвердження замовлення;
+      :paymentConfirmed(orderId)>
       |Customer|
+      :paymentConfirmed(orderId)<
       :Бачить підтвердження замовлення;
       stop
     else (ні)
