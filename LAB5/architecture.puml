@@ -38,10 +38,10 @@ rectangle "Bookstore System" {
     }
 
     package "Data Access" {
-      component "BookRepository" as BookRepository
-      component "CustomerRepository" as CustomerRepository
-      component "OrderRepository" as OrderRepository
-      component "CartRepository" as CartRepository
+      component "BookRepository\n(Book, Author)" as BookRepository
+      component "CustomerRepository\n(Customer)" as CustomerRepository
+      component "OrderRepository\n(Order, OrderItem)" as OrderRepository
+      component "CartRepository\n(Cart)" as CartRepository
     }
 
     ' Делегування вхідного порту
@@ -75,7 +75,7 @@ rectangle "Bookstore System" {
   }
 
   interface "SQL" as sql_api
-  database "Bookstore DB" as BookstoreDB
+  database "Bookstore DB\n(одна спільна схема)" as BookstoreDB <<Separate Process>>
 }
 
 ' Зовнішня система поза межею Bookstore System
