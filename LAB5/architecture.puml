@@ -1,0 +1,95 @@
+@startuml Bookstore_Architecture
+skinparam componentStyle uml2
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam linetype ortho
+
+title Bookstore System — Component Diagram (Layered Architecture)
+
+rectangle "Bookstore System" {
+
+  package "Presentation" <<Browser>> {
+    component "CatalogUI" as CatalogUI
+    component "AuthUI" as AuthUI
+    component "CheckoutUI" as CheckoutUI
+  }
+
+  interface "REST /api" as rest_api
+
+  component "Bookstore Backend" <<Process>> {
+    portin "HTTP in" as http_in
+    portout "PSP out" as psp_out
+    portout "SQL out" as sql_out
+
+    package "API" {
+      component "Router" as Router
+      component "AuthMiddleware" as AuthMiddleware
+      component "CatalogController" as CatalogController
+      component "AuthController" as AuthController
+      component "CheckoutController" as CheckoutController
+    }
+
+    package "Services" {
+      component "CatalogService" as CatalogService
+      component "AuthService" as AuthService
+      component "OrderService" as OrderService
+    }
+
+    package "Data Access" {
+      component "BookRepository" as BookRepository
+      component "CustomerRepository" as CustomerRepository
+      component "OrderRepository" as OrderRepository
+      component "CartRepository" as CartRepository
+    }
+
+    ' Делегування вхідного порту
+    http_in --> Router
+
+    ' Внутрішні залежності API (зверху вниз)
+    Router ..> CatalogController
+    Router ..> AuthController
+    Router ..> AuthMiddleware
+    AuthMiddleware ..> CheckoutController
+
+    ' Залежності API -> Services
+    CatalogController ..> CatalogService
+    AuthController ..> AuthService
+    AuthMiddleware ..> AuthService
+    CheckoutController ..> OrderService
+
+    ' Залежності Services -> Data Access
+    CatalogService ..> BookRepository
+    AuthService ..> CustomerRepository
+    OrderService ..> OrderRepository
+    OrderService ..> CartRepository
+    OrderService ..> BookRepository : "Book.price"
+
+    ' Делегування вихідних портів
+    OrderService --> psp_out
+    BookRepository --> sql_out
+    CustomerRepository --> sql_out
+    OrderRepository --> sql_out
+    CartRepository --> sql_out
+  }
+
+  interface "SQL" as sql_api
+  database "Bookstore DB" as BookstoreDB
+}
+
+' Зовнішня система поза межею Bookstore System
+interface "Payments API" as payments_api
+component "PaymentGateway" as PaymentGateway <<external>>
+
+' Контракти ball-and-socket (provided / required) на межах
+CatalogUI -( rest_api
+AuthUI -( rest_api
+CheckoutUI -( rest_api
+rest_api -- http_in
+
+psp_out -( payments_api
+payments_api -- PaymentGateway
+
+sql_out -( sql_api
+sql_api -- BookstoreDB
+
+@enduml
