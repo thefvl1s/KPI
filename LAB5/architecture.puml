@@ -6,6 +6,8 @@ skinparam linetype ortho
 
 title Bookstore System — Component Diagram (Layered Architecture)
 
+actor "Customer" as Customer
+
 rectangle "Bookstore System" {
 
   package "Presentation" <<Browser>> {
@@ -79,6 +81,10 @@ rectangle "Bookstore System" {
 ' Зовнішня система поза межею Bookstore System
 interface "Payments API" as payments_api
 component "PaymentGateway" as PaymentGateway <<external>>
+
+Customer --> CatalogUI
+Customer --> AuthUI
+Customer --> CheckoutUI
 
 ' Контракти ball-and-socket (provided / required) на межах
 CatalogUI -( rest_api
