@@ -23,6 +23,7 @@ else (ні)
   :Вводить платіжні дані\nта підтверджує оплату;
 
   |System|
+  :Перевіряє замовлення\n(getOrderById);
   :Блокує кошик (lockCart);
   :charge(orderId, total_amount, paymentDetails)>
 
