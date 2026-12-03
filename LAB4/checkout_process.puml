@@ -31,7 +31,9 @@ else (ні)
   :charge(orderId, total_amount, paymentDetails)<
   :Обробляє транзакцію;
 
+  |System|
   if (Відповідь отримана в межах 30 с?) then (так)
+    |PaymentGateway|
     if (Достатньо коштів?) then (так)
       :paymentSuccess(transactionId)>
       |System|
