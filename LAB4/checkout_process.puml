@@ -1,0 +1,75 @@
+@startuml checkout_process
+title Процес оформлення замовлення (Checkout)
+
+|Customer|
+start
+:Відкриває сторінку чекауту;
+
+|System|
+:Перевіряє кошик\n(validateCart);
+
+if (Кошик порожній?) then (так)
+  :Блокує кнопку оформлення;
+  :Відображає повідомлення\n«Додайте товари до кошика»;
+  |Customer|
+  :Бачить повідомлення\n«Додайте товари до кошика»;
+  stop
+else (ні)
+  |System|
+  :Створює Order (order_date,\nстатус «Очікує на оплату»)\nта зберігає OrderItem (price_at_purchase);
+  :Відображає форму оплати;
+
+  |Customer|
+  :Вводить платіжні дані\nта підтверджує оплату;
+
+  |System|
+  :Перевіряє замовлення\n(getOrderById);
+  :Блокує кошик (lockCart);
+  :charge(orderId, total_amount, paymentDetails); <<output>>
+
+  |PaymentGateway|
+  :charge(orderId, total_amount, paymentDetails); <<input>>
+  :Обробляє транзакцію;
+
+  |System|
+  if (Відповідь отримана в межах 30 с?) then (так)
+    |PaymentGateway|
+    if (Достатньо коштів?) then (так)
+      :paymentSuccess(transactionId); <<output>>
+      |System|
+      :paymentSuccess(transactionId); <<input>>
+      fork
+        :Оновлює статус Order\nна «Оплачено»;
+      fork again
+        :Очищає кошик\n(clearCart);
+      end fork
+      :paymentConfirmed(orderId); <<output>>
+      |Customer|
+      :paymentConfirmed(orderId); <<input>>
+      :Бачить підтвердження замовлення;
+      stop
+    else (ні)
+      |PaymentGateway|
+      :paymentDeclined("Недостатньо коштів"); <<output>>
+      |System|
+      :paymentDeclined("Недостатньо коштів"); <<input>>
+      :Розблоковує кошик (unlockCart);
+      :Залишає статус Order\n«Очікує на оплату»;
+      :Показує помилку\n«Недостатньо коштів»;
+      |Customer|
+      :Бачить повідомлення\n«Недостатньо коштів»;
+      stop
+    endif
+  else (ні, немає відповіді)
+    |System|
+    :TimeoutException (> 30 с); <<input>>
+    :Розблоковує кошик (unlockCart);
+    :Залишає статус Order\n«Очікує на оплату»;
+    :Показує помилку\n«Сервіс тимчасово недоступний»;
+    |Customer|
+    :Бачить повідомлення\n«Сервіс тимчасово недоступний»;
+    stop
+  endif
+endif
+
+@enduml
